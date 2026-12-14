@@ -1,0 +1,211 @@
+---
+title: "Untitled"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Question 1
+
+Register an application with the Github API here:
+
+https://github.com/settings/applications
+
+Access the API to get information on your instructors repositories (hint: this is the url you want "https://api.github.com/users/jtleek/repos"). 
+
+Use this data to find the time that the datasharing repo was created. What time was it created?
+
+This tutorial may be useful:
+
+https://github.com/hadley/httr/blob/master/demo/oauth2-github.r
+
+You may also need to run the code in the base R package and not R studio.
+
+```{r}
+# modified code from
+# https://github.com/hadley/httr/blob/master/demo/oauth2-github.r
+
+library(httr)
+
+# 1. Find OAuth settings for github:
+#    http://developer.github.com/v3/oauth/
+oauth_endpoints("github")
+# <oauth_endpoint>
+#  authorize: https://github.com/login/oauth/authorize
+#  access:    https://github.com/login/oauth/access_token
+
+# 2. To make your own application, register at 
+#    https://github.com/settings/developers. Use any URL for the homepage URL
+#    (http://github.com is fine) and  http://localhost:1410 as the callback url
+#
+#    Replace your key and secret below.
+myapp <- oauth_app("github",
+  key = "5ef7a46b8d5b21e36dbe",
+  secret = "18f9a69ca2b85d1a2b6aad53f7173c564f6a1a36"
+)
+
+# 3. Get OAuth credentials
+github_token <- oauth2.0_token(oauth_endpoints("github"), myapp)
+
+# 4. Use API
+gtoken <- config(token = github_token)
+req <- GET("https://api.github.com/users/jtleek/repos", gtoken)
+stop_for_status(req)
+content(req)
+
+# OR:
+req <- with_config(gtoken, GET("https://api.github.com/users/jtleek/repos"))
+stop_for_status(req)
+content(req)
+
+library(jsonlite)
+json1 <- content(req)
+json2 <- jsonlite::fromJSON(toJSON(json1))
+
+json1 <- content(req)
+json2 <- jsonlite::toJSON(json1)
+json3 <- jsonlite::fromJSON(json2)
+
+json3sub <- subset(json3, html_url == "https://github.com/jtleek/datasharing")
+json3sub$created_at
+```
+
+From Web page
+    "created_at": "2013-11-07T13:25:07Z",
+
+2012-06-20T18:39:06Z
+2013-08-28T18:18:50Z
+2014-03-05T16:11:46Z
+2013-11-07T13:25:07Z *
+
+## Question 2
+
+The sqldf package allows for execution of SQL commands on R data frames. We will use the sqldf package to practice the queries we might send with the dbSendQuery command in RMySQL.
+
+Download the American Community Survey data and load it into an R object called
+
+> acs
+
+https://d396qusza40orc.cloudfront.net/getdata%2Fdata%2Fss06pid.csv
+
+Which of the following commands will select only the data for the probability weights pwgtp1 with ages less than 50?
+
+```{r}
+library(sqldf)
+
+url <- "https://d396qusza40orc.cloudfront.net/getdata%2Fdata%2Fss06pid.csv"
+download.file(url, destfile = "jhuds3quiz2.csv", method = "curl")
+acs <- read.csv("jhuds3quiz2.csv")
+```
+
+```{r}
+sqldf("select * from acs")
+```
+
+```{r}
+sqldf("select pwgtp1 from acs where AGEP < 50")
+```
+
+```{r}
+sqldf("select * from acs where AGEP < 50")
+```
+
+```{r}
+sqldf("select pwgtp1 from acs")
+```
+
+## Question 3
+
+Using the same data frame you created in the previous problem, what is the equivalent function to unique(acs$AGEP)
+
+```{r}
+unique(acs$AGEP)
+```
+
+```{r}
+sqldf("select distinct AGEP from acs")
+```
+
+```{r}
+sqldf("select distinct pwgtp1 from acs")
+```
+
+```{r}
+sqldf("select AGEP where unique from acs")
+```
+
+```{r}
+sqldf("select unique AGEP from acs")
+```
+
+
+## Question 4
+
+How many characters are in the 10th, 20th, 30th and 100th lines of HTML from this page:
+
+http://biostat.jhsph.edu/~jleek/contact.html
+
+(Hint: the nchar() function in R may be helpful)
+
+```{r}
+#library(httr)
+#library(XML)
+
+con <- url("http://biostat.jhsph.edu/~jleek/contact.html")
+htmlCode <- readLines(con)
+close(con)
+htmlCode
+
+nchar(htmlCode[c(10, 20, 30, 100)])
+```
+
+45 0 2 2
+45 31 2 25
+43 99 8 6
+45 31 7 25 ***
+45 31 7 31
+43 99 7 25
+45 92 7 2
+
+## Question 5
+
+Read this data set into R and report the sum of the numbers in the fourth of the nine columns.
+
+https://d396qusza40orc.cloudfront.net/getdata%2Fwksst8110.for
+
+Original source of the data: 
+
+http://www.cpc.ncep.noaa.gov/data/indices/wksst8110.for
+
+(Hint this is a fixed width file format)
+
+ 03JAN1990     23.4-0.4     25.1-0.3     26.6 0.0     28.6 0.3
+ 10JAN1990     23.4-0.8     25.2-0.3     26.6 0.1     28.6 0.3
+1234567890123456789012345678901234567890123456789012345678901234567890
+|        |     |  | | |     |  | | |     |  | | |     |  | | |
+
+```{r}
+con <- url("https://d396qusza40orc.cloudfront.net/getdata%2Fwksst8110.for")
+q5 <- readLines(con)
+#q5 <- read.table(con, header = TRUE, skip = 3, sep = "\t")
+close(con)
+q5[1:6]
+
+
+
+url <- "https://d396qusza40orc.cloudfront.net/getdata%2Fwksst8110.for"
+download.file(url, destfile = "q5.txt", method = "curl")
+#q5 <- read.table("q5.csv", header = FALSE, skip = 4, sep = " ")
+q5 <- read.fwf("q5.txt", widths = c(10, 9, 4, 9, 4, 9), skip = 4)
+head(q5)
+sum(q5$V4)
+```
+
+28893.3
+222243.1
+32426.7 ***
+101.83
+36.5
+35824.9
